@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Connect a VEX V5 Controller by USB, capture an attended step test, and fit your robot's response in PlusTune.">
+  <title>Robot telemetry | PlusTune</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">+</span><span>PlusTune<small>Documentation</small></span></a>
+      <nav aria-label="Documentation">
+        <a href="index.html">Home</a>
+        <a href="install.html">Install</a>
+        <a href="telemetry.html" aria-current="page">Telemetry</a>
+        <a href="tuning.html">Tuning</a>
+        <a href="compatibility.html">Compatibility</a>
+      </nav>
+      <a class="sidebar-link" href="https://github.com/Offbrand-Window/PlusTune">GitHub ↗</a>
+    </aside>
+    <main class="main" id="main">
+      <header class="page-header">
+        <p class="eyebrow">02 · Robot telemetry</p>
+        <h1>Measure your robot.</h1>
+        <p class="lede">Fit the model to a real step-response trace before searching for PID gains. Capture over the V5 Controller or import your own CSV.</p>
+      </header>
+      <section aria-labelledby="connection">
+        <h2 id="connection">Connect the hardware</h2>
+        <div class="callout">
+          <p><strong>Mac → USB data cable → V5 Controller → V5 radio → Brain</strong></p>
+          <p>The controller relays the Brain program's terminal output. It does not provide motor-response data by itself. A direct Brain USB user port also works as an alternative.</p>
+        </div>
+        <p>USB capture requires an installed PROS CLI, Python 3, a powered Brain, and a paired controller. PROS 4.x is supported by the included robot logger. See <a href="https://pros.cs.purdue.edu/v5/pros-4/debugging.html">PROS debugging</a> and its <a href="https://pros.cs.purdue.edu/v5/releases/cli3.2.0.html">wireless terminal support</a>.</p>
+      </section>
+      <section aria-labelledby="prepare">
+        <h2 id="prepare">1. Prepare a practice slot</h2>
+        <p>Open <strong>Robot telemetry → Show logger &amp; setup guide</strong> to reveal the companion files in Finder, or <a href="https://github.com/Offbrand-Window/PlusTune/tree/main/bridge">browse the source</a>.</p>
+        <ol class="steps">
+          <li>Copy <a href="https://github.com/Offbrand-Window/PlusTune/blob/main/bridge/include/plustune_logger.hpp"><code>plustune_logger.hpp</code></a> into the include folder of a separate PROS practice project. Adapt <a href="https://github.com/Offbrand-Window/PlusTune/blob/main/bridge/examples/opcontrol.cpp">the example driver-control program</a>. Leave your competition program intact.</li>
+          <li>Configure your actual motor ports, direction, gearing, calibrated position sensor, and travel and safety limits. Check at low output that measured position increases in the direction of positive command. Use inches for lateral travel or continuous, unwrapped degrees for a turn.</li>
+          <li>The example starts disarmed. Verify safe clearance, stopping behavior and guards, then set <code>CALIBRATED_AND_CLEAR</code> to <code>true</code> in your copy. Build and manually upload it with PROS to an unused slot.</li>
+        </ol>
+        <div class="callout warning"><p><strong>Attend every trial.</strong> Use a clear practice area, with stopping margin beyond the configured travel limit and no field-control connection. Do not test a gravity-loaded mechanism that could fall when power is removed. The app never uploads firmware or starts the robot.</p></div>
+        <p>For detailed setup, axis adapters and the full safety contract, read the <a href="https://github.com/Offbrand-Window/PlusTune/blob/main/bridge/README.md">logger companion guide</a>.</p>
+      </section>
+      <section aria-labelledby="capture">
+        <h2 id="capture">2. Capture a response</h2>
+        <ol class="steps">
+          <li>Connect the controller to the Mac with the USB cable and pair it with the Brain. Close other PROS or VEXcode terminals that might own the device. Run the practice program in driver control and start from rest.</li>
+          <li>Select the correct measurement axis in PlusTune. Under <strong>Robot telemetry</strong>, choose <strong>Start USB capture</strong>. Leave the port blank for controller USB. If PROS is not found, expand <strong>Connection options</strong> and enter its absolute executable path. For direct Brain USB only, enter its user port, such as the matching <code>/dev/cu.*</code>.</li>
+          <li>Press and hold <strong>A on the physical controller</strong>. The configured logger performs a roughly 4.3-second test at signed raw commands 24 and 48, with rest phases. Releasing A or pressing B stops the active test. A controller disconnect, travel limit, bad sensor reading or invalid competition state also aborts it.</li>
+          <li>Wait for the complete trace. The logger stops the axis before sending its 216 timestamped samples. Allow roughly nine additional seconds for transmission. A missing, duplicated or invalid frame is rejected; no samples are invented.</li>
+          <li>Choose <strong>Save CSV…</strong> to keep the trace locally, then <strong>Fit capture</strong> to estimate the model.</li>
+        </ol>
+        <div class="callout warning"><p><strong>Stop capture in the Mac app only stops listening.</strong> To stop robot motion, release A or press B on the controller. Never depend on the USB connection or the app as an emergency stop.</p></div>
+        <p>If the link does not open, check the cable, pairing and available devices with <code>pros lsusb</code>. Ensure the logger is running, the radio has reconnected, and no other terminal is open. The app uses the documented PROS terminal rather than implementing an independent V5 communication protocol.</p>
+      </section>
+      <section aria-labelledby="csv">
+        <h2 id="csv">Import a saved log instead</h2>
+        <p>Choose <strong>Import CSV &amp; fit…</strong> to use recorded telemetry without a robot connected, or <strong>Try sample log</strong> to explore identification with the bundled synthetic example.</p>
+        <pre><code>time,position,output
+0.00,0.000,0
+0.02,0.000,0
+...</code></pre>
+        <table>
+          <thead><tr><th scope="col">Column</th><th scope="col">Meaning</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><code>time</code></th><td>Robot time in seconds, increasing, not USB receipt time.</td></tr>
+            <tr><th scope="row"><code>position</code></th><td>Signed sensor position in one consistent, calibrated unit.</td></tr>
+            <tr><th scope="row"><code>output</code></th><td>Signed motor command (−127 to 127) held from this row until the next. Not millivolts or the PID target.</td></tr>
+          </tbody>
+        </table>
+        <p>A calibration log must start from rest, include at least 30 samples and last 1–120 seconds. Use multiple held command magnitudes, including at least two separated by 8 raw units and held for at least 150 ms each. A single command magnitude cannot independently identify speed and deadband.</p>
+        <p><a class="button secondary" href="https://github.com/Offbrand-Window/PlusTune/blob/main/bridge/synthetic-step.csv">View synthetic example CSV</a></p>
+      </section>
+      <section aria-labelledby="fit">
+        <h2 id="fit">3. Inspect the fit</h2>
+        <p>PlusTune estimates three plant properties: full-command velocity, velocity lag (time constant) and output deadzone. It overlays modeled position on the recorded sensor trace.</p>
+        <ul>
+          <li><strong>Velocity R²:</strong> agreement of modeled and measured velocity averaged over short intervals. Closer to 1 indicates a closer fit; the software rejects R² below 0.82.</li>
+          <li><strong>Position RMSE:</strong> typical size of position residuals, in the measured units. Smaller is better. Inspect the full trace for systematic errors.</li>
+          <li><strong>Capture interval:</strong> the robot's recording period, which can differ from the controller update rate. The exported PlusLib gains use a 10 ms control loop, regardless of the logger's roughly 20 ms sampling interval.</li>
+        </ul>
+        <p>Fit quality measures how well a simple model explains this particular recording. It is not proof of closed-loop stability, and the full-power speed is extrapolated from a lower-output test. Refit after meaningful gearing, weight or surface changes. Real responses may differ because of slip, conflicts between actuators, battery sag, or other effects the model does not capture.</p>
+        <p>The C++ logger has been compiled for PROS 4.2.1 and 4.2.2; the terminal parsing and identification have been exercised against simulated and replayed traces. Actual USB/controller/Brain behavior and robot motion have not been verified on hardware.</p>
+        <p><a class="button" href="tuning.html">Continue to tuning →</a></p>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

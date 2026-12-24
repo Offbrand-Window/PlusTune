@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Download and install the PlusTune macOS workbench, explore the included example model, or build from source.">
+  <meta name="theme-color" content="#17675c">
+  <title>Install PlusTune · Documentation</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">+</span><span>PlusTune<small>Documentation</small></span></a>
+      <nav aria-label="Documentation">
+        <a href="index.html">Home</a>
+        <a href="install.html" aria-current="page">Install</a>
+        <a href="telemetry.html">Telemetry</a>
+        <a href="tuning.html">Tuning</a>
+        <a href="compatibility.html">Compatibility</a>
+      </nav>
+      <a class="sidebar-link" href="https://github.com/Offbrand-Window/PlusTune">GitHub ↗</a>
+    </aside>
+
+    <main class="main" id="main">
+      <header class="page-header">
+        <h1>Install PlusTune</h1>
+        <p class="lede">Set up the native macOS PID workbench and run your first tune. The optimizer runs locally, and the included example works without a connected robot.</p>
+      </header>
+
+      <section aria-labelledby="download">
+        <h2 id="download">Download for Mac</h2>
+        <p>The prebuilt release targets Apple silicon (M-series) and macOS 13 Ventura or later. Swift, Rust, and C++ components are already bundled; no developer tools or account are needed to run the example.</p>
+        <p>
+          <a class="button" href="https://github.com/Offbrand-Window/PlusTune/releases/latest/download/PlusTune-macOS-arm64.zip">Download macOS app</a>
+          <a class="button secondary" href="https://github.com/Offbrand-Window/PlusTune/releases/latest">View release</a>
+        </p>
+        <ol class="steps">
+          <li>Download <code>PlusTune-macOS-arm64.zip</code> from the latest GitHub release.</li>
+          <li>Extract the ZIP in Finder. It contains <code>PlusTune.app</code>.</li>
+          <li>Move <code>PlusTune.app</code> into Applications if you want to keep it there, then open it.</li>
+        </ol>
+        <aside class="callout warning" aria-label="Signing notice">
+          <strong>Signing on macOS.</strong> This release is locally (ad hoc) signed, not Apple-notarized. If macOS declines to open the downloaded copy, use the <a href="#source">source build</a> below. Do not disable Gatekeeper or other system security protections.
+        </aside>
+        <p>To check the ZIP's integrity, download <a href="https://github.com/Offbrand-Window/PlusTune/releases/latest/download/SHA256SUMS.txt">SHA256SUMS.txt</a> from the same release and compare the entry for your app archive with the result of:</p>
+        <pre><code>shasum -a 256 ~/Downloads/PlusTune-macOS-arm64.zip</code></pre>
+      </section>
+
+      <section aria-labelledby="first-run">
+        <h2 id="first-run">Your first tune</h2>
+        <ol class="steps">
+          <li>Open PlusTune. The workbench can run the default example simulation immediately. No VEX device is required.</li>
+          <li>In the left panel, select <strong>Fixed PID</strong> under <strong>Controller</strong>. Select <strong>Drive</strong> for the axis, and enter movement targets in inches, such as <code>12, 24, 48</code>.</li>
+          <li>Enter your starting P, I, and D gains. Expand <strong>Plant &amp; search settings</strong> to adjust the illustrative speed, time constant, deadzone, trial duration, and search budget.</li>
+          <li>Click <strong>Run autotune</strong>. The <strong>Response</strong> tab shows the predicted position, target and motor command. Choose a trial and compare the tuned trace with the baseline.</li>
+          <li>Open <strong>Gains</strong> or click <strong>View gains</strong> to inspect the result. Use <strong>Copy C++</strong> or the <strong>Export</strong> menu for PlusLib code and session data.</li>
+        </ol>
+        <p>Next, try <strong>Motion setpoint</strong> and <strong>Error magnitude</strong> under Controller. Learn when each is useful in the <a href="tuning.html">tuning guide</a>.</p>
+        <aside class="callout">
+          <strong>Example data is simulated.</strong> To try fitting a plant without hardware, open <strong>Telemetry</strong> and choose <strong>Try sample log</strong>. This loads a labeled synthetic step test. Predictions from imported real data are still model predictions, not measured results from the newly tuned gains.
+        </aside>
+      </section>
+
+      <section aria-labelledby="connection">
+        <h2 id="connection">What needs a robot connection?</h2>
+        <table>
+          <thead><tr><th scope="col">Workflow</th><th scope="col">Requirements</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Manual model and local autotune</th><td>PlusTune app only; no robot, network, account, Python, or PROS needed.</td></tr>
+            <tr><th scope="row">Fit sample or existing CSV</th><td>PlusTune plus the included synthetic log or your recorded CSV. No live device connection required.</td></tr>
+            <tr><th scope="row">Capture real telemetry</th><td>Python 3, PROS CLI, a USB data cable, a V5 Brain and paired Controller, and a configured capture program running in a safe practice environment.</td></tr>
+          </tbody>
+        </table>
+        <p>Real captures are supervised at the robot. PlusTune listens for telemetry; it does not start a movement, upload a program, or apply gains. See <a href="telemetry.html">Telemetry and robot setup</a> before connecting hardware.</p>
+      </section>
+
+      <section aria-labelledby="source">
+        <h2 id="source">Build from source</h2>
+        <p>Use the <a href="https://github.com/Offbrand-Window/PlusTune/releases/latest/download/PlusTune-Source.zip">source archive</a> if you prefer to inspect and compile the application yourself. The project uses SwiftUI, a Rust optimizer, and a C++17 simulation engine.</p>
+        <p>On your Mac, install a Swift toolchain that supports Swift 5.9 or newer and macOS 13, a C++17 compiler (Xcode's Command Line Tools or Xcode), Rust/Cargo, and Python 3. A working PROS CLI is optional and only needed for a wired capture. Cargo may need the internet on the first build to obtain its dependencies.</p>
+        <p>Extract the source ZIP into Downloads, then run the following in Terminal (adjust the first path if you extracted elsewhere):</p>
+        <pre><code>cd ~/Downloads/PlusTune-Source
+./scripts/build.sh
+open ./dist/PlusTune.app</code></pre>
+        <p>The build script places the signed app, architecture-specific app archive, clean source ZIP and checksums under <code>dist/</code>. The bundled engine runs offline once built. To run the source project's verification suite:</p>
+        <pre><code>./scripts/verify.sh</code></pre>
+        <p>If you encounter a toolchain or device issue, check the <a href="compatibility.html">compatibility guide</a> and the <a href="https://github.com/Offbrand-Window/PlusTune">project repository</a>.</p>
+      </section>
+
+      <section aria-labelledby="next">
+        <h2 id="next">Next steps</h2>
+        <div class="cards">
+          <a class="card" href="telemetry.html"><h3>Capture and fit your own data</h3><p>Connect a V5 robot or import a prior step log.</p></a>
+          <a class="card" href="tuning.html"><h3>Tune and export your gains</h3><p>Choose a mode, compare trials, and use the generated C++ in PlusLib.</p></a>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

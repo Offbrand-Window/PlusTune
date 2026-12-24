@@ -1,0 +1,34 @@
+# Native build outputs and machine-local settings
+.app/
+**/.build/
+**/.swiftpm/
+**/target/
+**/xcuserdata/
+*.xcodeproj/xcuserdata/
+*.xcuserstate
+*.dSYM/
+*.app/
+*.o
+*.zip
+/dist/
+DerivedData/
+.DS_Store
+
+# Local telemetry and working results (the example fixture is intentional)
+*.csv
+!bridge/synthetic-step.csv
+*.log
+*.jsonl
+__pycache__/
+*.py[cod]
+
+# Editor and developer secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.key
+*.mobileprovision
+.idea/
+.vscode/

@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Tune fixed and gain-scheduled PID controllers locally with PlusTune, interpret the response, and export PlusLib C++.">
+  <title>Tuning · PlusTune</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">+</span><span>PlusTune<small>Documentation</small></span></a>
+    <nav aria-label="Documentation">
+      <a href="index.html">Home</a>
+      <a href="install.html">Install</a>
+      <a href="telemetry.html">Telemetry</a>
+      <a href="tuning.html" aria-current="page">Tuning</a>
+      <a href="compatibility.html">Compatibility</a>
+    </nav>
+    <a class="sidebar-link" href="https://github.com/Offbrand-Window/PlusTune">GitHub ↗</a>
+  </aside>
+  <main class="main" id="main">
+    <header class="page-header">
+      <p class="eyebrow">03 / Tuning</p>
+      <h1>Find your gains.</h1>
+      <p class="lede">Search for a controller that moves quickly, settles reliably, and behaves consistently over the distances and angles you actually use.</p>
+    </header>
+
+    <div class="callout">
+      <strong>One workbench, three tuning modes.</strong>
+      PlusTune searches locally using Rust and a C++ plant simulator. It can tune a model fitted to measured robot telemetry, but it never commands your motors or uploads gains. A predicted response is not a hardware test.
+    </div>
+
+    <h2 id="workflow">Your first tuning session</h2>
+    <ol class="steps">
+      <li><strong>Choose an axis.</strong> Drive uses inches; Turn uses degrees; Mechanism uses the units of your position sensor. Tune lateral and angular loops separately.</li>
+      <li><strong>Choose a plant model.</strong> Open <strong>Telemetry</strong> and import a step log or fit a wired capture. The fitted speed, time constant, and deadzone are applied automatically. For experimentation, edit those three settings manually. An edited estimate is not a new measurement.</li>
+      <li><strong>Choose a controller.</strong> Start with Fixed PID as your baseline, or Motion setpoint if short and long moves need different gains.</li>
+      <li><strong>Enter targets and starting gains.</strong> Use actual movement sizes, your current P/I/D gains, and your desired output cap. Expand <strong>Plant &amp; search settings</strong> to set the trial duration and search budget.</li>
+      <li><strong>Run autotune.</strong> Compare simulated response and control effort against the starting PID. Select every requested trial and the intermediate trials before selecting <strong>View gains</strong>.</li>
+      <li><strong>Export and validate.</strong> Copy PlusLib C++, apply it deliberately to your own code, and verify on the field at a safe cap.</li>
+    </ol>
+    <p>Need an actual measured plant? Follow <a href="telemetry.html">the telemetry guide</a>. The synthetic sample included with PlusTune lets you explore the workflow without a robot.</p>
+
+    <h2 id="modes">Choose a controller</h2>
+    <div class="cards">
+      <article class="card">
+        <h3>Fixed PID</h3>
+        <p>One P/I/D triplet across all requested movements. The simplest baseline to tune, compare, and maintain.</p>
+      </article>
+      <article class="card">
+        <h3>Motion setpoint</h3>
+        <p>Different gains for different starting motion magnitudes. The selected/interpolated gains stay fixed throughout that motion phase. Good when 12-inch and 48-inch moves settle differently.</p>
+      </article>
+      <article class="card">
+        <h3>Error magnitude</h3>
+        <p>Blend gains as absolute remaining error changes at each control tick. Each row affects the full trajectory, so PlusTune evaluates the entire schedule together.</p>
+      </article>
+    </div>
+    <p>With a schedule at 12, 24, and 48 inches, a 36-inch movement interpolates each coefficient halfway between the 24 and 48 rows. In Motion setpoint mode those gains remain in effect during the phase. With Error magnitude, they change again as the robot approaches its target; the engine also tunes a zero-error row. PlusLib clamps outside the table rather than extrapolating.</p>
+    <p>Neither approach guarantees greater accuracy than a well-tuned fixed PID. Start simple, and use gain scheduling only when repeated measurements justify it.</p>
+
+    <h2 id="inputs">Configure the search</h2>
+    <p>Targets are <strong>signed motion deltas</strong>, not field coordinates. Both directions of the same magnitude share one schedule row, but each is scored as a distinct trial when included in the input.</p>
+    <pre><code>Drive:  6, 12, -24, 36, 48
+Turn:   15, -30, 90, 135, 180
+</code></pre>
+    <p>Each example is a separate run. Use the matching units throughout your plant model, log, and test targets. The limits below prevent invalid numerical requests; they are not recommended physical operating limits.</p>
+    <table>
+      <caption>Supported tuning inputs</caption>
+      <thead><tr><th scope="col">Field</th><th scope="col">Accepted values</th><th scope="col">Meaning</th></tr></thead>
+      <tbody>
+      <tr><th scope="row">Targets</th><td>1–12 distinct, signed; magnitude 0.05–2,000</td><td>Comma-separated movement sizes.</td></tr>
+      <tr><th scope="row">Starting gains</th><td>P 0–512, I 0–8, D 0–4,096</td><td>Existing fixed baseline; ceilings are numerical bounds, not good gains.</td></tr>
+      <tr><th scope="row">Output limit</th><td>1–127, greater than deadzone</td><td>Magnitude of raw motor command used in simulated trials.</td></tr>
+      <tr><th scope="row">Full speed</th><td>0.05–5,000 units/s</td><td>Estimated steady speed at raw command 127, not at your selected cap.</td></tr>
+      <tr><th scope="row">Time constant</th><td>0.005–10 s</td><td>Velocity response lag; a first-order model reaches about 63% of a steady-speed change in one time constant.</td></tr>
+      <tr><th scope="row">Deadzone</th><td>0–126</td><td>Small raw commands below which the model produces no motion.</td></tr>
+      <tr><th scope="row">Trial duration</th><td>0.2–20 s</td><td>Simulation horizon; leave time for the longest trial to settle.</td></tr>
+      <tr><th scope="row">Search budget</th><td>60, 120, 240, or 480 proposed candidates</td><td>A larger budget explores more candidate tables. Duplicate incumbent proposals are skipped.</td></tr>
+      </tbody>
+    </table>
+    <div class="callout">
+      <strong>10 ms control loop.</strong>
+      PlusTune's desktop app always tunes for the PlusLib 10 ms PID update. A telemetry capture may have a different sample interval. The fitter uses timestamps to estimate a continuous plant, then the tuner discretizes it for the control loop. Do not transfer gains unchanged to a controller with a different update interval.
+    </div>
+
+    <h2 id="method">How the optimizer works</h2>
+    <p>For each candidate, the simulator applies the same capped, discrete PID law used for the baseline, with an integral windup range of 3 units, integral reset on error sign changes, and zero slew. It models velocity lag and a command deadzone; position integrates the resulting velocity. Candidate tables are seeded from approximate damped responses and refined with a bounded deterministic search.</p>
+    <p>To avoid simply rewarding extreme gains on ideal feedback, each trained movement is tested on three models:</p>
+    <ul>
+      <li><strong>Nominal:</strong> the current fitted or manual plant.</li>
+      <li><strong>Slower:</strong> 10% lower full speed, 20% more lag, and one control tick of feedback delay.</li>
+      <li><strong>Faster:</strong> 10% higher full speed, 20% less lag, and two ticks of feedback delay.</li>
+    </ul>
+    <p>The varied models also quantize the feedback using an illustrative resolution tied to full-speed travel in one tick. A sensitivity penalty discourages gains that amplify small reading changes into large motor-command changes. The objective combines average and worst cases, penalizing persistent error, overshoot, slow settling, and aggressive effort. The baseline is evaluated on the same target/model set as the candidate.</p>
+    <p>A lower modeled cost is better. The percentage displayed is a reduction in this particular modeled objective, not percent accuracy, confidence, or proof of closed-loop stability. The plotted curves show the nominal model; the robustness checks influence selection and warnings. Search budget is finite, so PlusTune does not promise a globally optimal set of gains.</p>
+
+    <h2 id="results">Read the response</h2>
+    <p>Use the Trial picker in <strong>Response</strong>. Compare target position, predicted movement, baseline, and output effort. The requested targets participate in candidate selection. The <em>intermediate</em> entries are held-out midpoint predictions, computed after tuning for the represented directions. They help reveal weaknesses between schedule rows; they are not part of the optimization objective.</p>
+    <table>
+      <caption>What the metrics mean</caption>
+      <thead><tr><th scope="col">Metric</th><th scope="col">Interpretation</th></tr></thead>
+      <tbody>
+      <tr><th scope="row">Settle time</th><td>Time to enter and stay within ±2% of target magnitude (at least 0.05 unit) through the end of the trial, with 150 ms minimum dwell. “Not settled” means this condition was not met.</td></tr>
+      <tr><th scope="row">Overshoot</th><td>Maximum distance past the signed target, in the selected position units.</td></tr>
+      <tr><th scope="row">Final error</th><td>Absolute target error at the simulation horizon; not a guarantee of future error.</td></tr>
+      <tr><th scope="row">Peak output</th><td>Largest absolute raw simulated command, bounded by the selected cap.</td></tr>
+      </tbody>
+    </table>
+    <p>Look at the complete response, not only the final number. A lower overall cost can still hide an individual worse trial. If the tuner warns that a trial or midpoint failed to settle, reconsider the configuration, model fit, cap, and horizon before exporting. Keep the original gains if the candidate does not meet your requirements.</p>
+
+    <h2 id="export">Use the gains in PlusLib</h2>
+    <p>Open <strong>Gains → Copy C++</strong> or the <strong>Export</strong> menu. Fixed mode generates one P/I/D triplet; scheduled modes generate a <code>pluslib::GainSchedule</code> with <code>{setpoint, kP, kI, kD}</code> rows. The snippet contains a standalone PID and, for Drive or Turn, the matching chassis <code>ControllerSettings</code>. You can also export predicted traces as CSV and the session as JSON.</p>
+    <p>This illustrative motion-setpoint table shows the format. Substitute the gains produced for your own model; these numbers are not recommended defaults:</p>
+    <pre><code>#include "pluslib/api.hpp"
+
+const pluslib::GainSchedule driveGains({
+    {12.0f, 8.0f, 0.0f, 4.0f},
+    {24.0f, 9.0f, 0.0f, 5.0f},
+    {48.0f, 10.0f, 0.0f, 6.0f},
+}, pluslib::GainScheduleMode::MotionSetpoint);
+
+const pluslib::ControllerSettings lateralSettings(
+    8.0f, 0.0f, 4.0f, 3.0f,
+    0.5f, 100, 1.5f, 250, 0.0f,
+    driveGains
+);</code></pre>
+    <p>Replace <code>MotionSetpoint</code> with <code>ErrorMagnitude</code> only for a table tuned in that mode. For a standalone fixed-setpoint schedule, reset the PID with the signed starting error when commanding a new move. Match the sample interval, output cap, windup and sign-flip behavior; use the appropriate motion call and sensor configuration. Exit tolerances, slew, and chassis settings in the generated snippet are examples, not parameters automatically tuned by PlusTune.</p>
+    <p>See <a href="compatibility.html">Compatibility</a> for integration details and the <a href="https://offbrand-window.github.io/PlusLib/gain-scheduling.html">PlusLib gain scheduling guide</a> for controller semantics.</p>
+
+    <h2 id="verify">Validate on your robot</h2>
+    <div class="callout warning">
+      <strong>Prediction is not proof.</strong>
+      The simplified plant omits wheel slip, backlash, asymmetric motors, gravity loads, battery variation, and unexpected obstacles. A measured step log improves the estimate but does not establish the real PID's stability or repeatability.
+    </div>
+    <ol>
+      <li>Keep the currently tuned gains and project as a fallback. Confirm your sensor units, safe travel limits, and local stop controls.</li>
+      <li>Apply the candidate at conservative speeds in a clear practice area, with an operator ready to stop. Do not start by running a full competition routine.</li>
+      <li>Measure overshoot, settling time and final error against the original controller over repeated moves. Test short, long, reverse, and intermediate movements.</li>
+      <li>Recheck performance under relevant loads, battery levels, and surfaces. If the mechanical setup changes significantly, capture new data and retune.</li>
+    </ol>
+    <p>Ready to measure? <a href="telemetry.html">Set up telemetry →</a></p>
+  </main>
+</div>
+</body>
+</html>

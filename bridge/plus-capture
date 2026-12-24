@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+"""Read one complete PlusTune PT1 trace through the official PROS terminal; never send motion commands."""
+import argparse, errno, math, os, pathlib, pty, re, selectors, shutil, signal, subprocess, sys, tempfile, time
+from collections import deque
+class CaptureError(Exception): pass
+ansi = re.compile(rb'\x1b\[[0-?]*[ -/]*[@-~]')
+class Frame:
+    def __init__(self):
+        self.rows=[]; self.count=None; self.last=-1; self.done=False; self.pending=b''; self.diag=deque(maxlen=3)
+    def feed(self, data):
+        self.pending+=data
+        while b'\n' in self.pending:
+            raw,self.pending=self.pending.split(b'\n',1)
+            if len(raw)>4096:raise CaptureError("Overlong telemetry line.")
+            line=ansi.sub(b'',raw).strip().decode('ascii','replace')
+            if not line.startswith("PT1,"):
+                if line: self.diag.append(line[:160])
+                continue
+            p=line.split(',')
+            if p[1]=='ABORT':raise CaptureError("Robot aborted. Check A hold, B stop, field disconnect, travel bounds and sensors.")
+            if p[1]=='BEGIN':
+                if self.count is not None or len(p)!=3:raise CaptureError("Duplicate or invalid start marker.")
+                self.count=int(p[2])
+                if not 30<=self.count<=8192:raise CaptureError("Invalid sample count.")
+                continue
+            if self.count is None: continue  # may have attached halfway through a prior dump
+            if p[1]=='END':
+                if len(p)!=3 or int(p[2])!=self.count or len(self.rows)!=self.count:raise CaptureError("Incomplete trace. Re-run; no partial data will be used.")
+                self.done=True; return
+            if len(p)!=5 or int(p[1])!=len(self.rows) or len(self.rows)>=self.count:
+                raise CaptureError("A telemetry sample was dropped or duplicated. Re-run the capture.")
+            ms=int(p[2]);x=float(p[3]);u=float(p[4])
+            if not self.last<ms<=120000 or ms<0 or not math.isfinite(x) or not math.isfinite(u) or abs(u)>127:
+                raise CaptureError("Invalid timestamp, position, or command.")
+            self.last=ms;self.rows.append(f"{ms/1000:.3f},{x:.8g},{u:g}\n")
+        if len(self.pending)>4096:raise CaptureError("Telemetry line exceeded 4 KiB.")
+    def csv(self):
+        if not self.done:raise CaptureError("No complete PlusTune capture. Connect a USB data cable, pair controller and Brain, run the logger in driver control and hold A. "+' '.join(self.diag))
+        return "time,position,output\n"+''.join(self.rows)
+def find_pros(explicit):
+    home=pathlib.Path.home()
+    options=[explicit] if explicit else [os.getenv('PLUSTUNE_PROS'),shutil.which('pros'),shutil.which('prosv5'),'/opt/homebrew/bin/pros','/usr/local/bin/pros',str(home/'.local/bin/pros'),str(home/'Library/Application Support/Code/User/globalStorage/sigbots.pros/install/pros-cli-macos/pros')]
+    for p in options:
+        if p and os.path.isabs(p) and os.path.isfile(p) and os.access(p, os.X_OK):return p
+    raise CaptureError("PROS CLI not found. Install PROS for VS Code or select the absolute path to your pros executable.")
+def capture(pros,port,timeout):
+    # PROS 3.5.x needs a TTY even for read-only monitoring. Never write to its master side.
+    if port and port!='v5' and not re.fullmatch(r'/dev/(?:cu|tty)\.[A-Za-z0-9_.-]+',port):
+        raise CaptureError("Use auto for controller USB, or a /dev/cu.* user port for a direct Brain.")
+    cmd=[pros,'terminal','--no-banner','--backend','solo',port or 'v5']
+    master,slave=pty.openpty();proc=None;frame=Frame()
+    try:
+        proc=subprocess.Popen(cmd,stdin=slave,stdout=slave,stderr=slave,start_new_session=True,close_fds=True)
+        os.close(slave);slave=-1
+        end=time.monotonic()+timeout
+        with selectors.DefaultSelector() as select:
+            select.register(master,selectors.EVENT_READ)
+            while not frame.done and time.monotonic()<end:
+                if not select.select(.25):
+                    if proc.poll() is not None:break
+                    continue
+                try: data=os.read(master,8192)
+                except OSError as exc:
+                    if exc.errno==errno.EIO:break
+                    raise
+                if not data: break
+                frame.feed(data)
+        return frame.csv()
+    finally:
+        if proc is not None:
+            # SIGINT lets PROS close its controller download channel; fallback bounded cleanup.
+            for sig,wait in [(signal.SIGINT,1.0),(signal.SIGTERM,.6),(signal.SIGKILL,1.)]:
+                if proc.poll() is not None:break
+                try:os.killpg(proc.pid,sig);proc.wait(timeout=wait)
+                except (ProcessLookupError,subprocess.TimeoutExpired):pass
+        if slave>=0:os.close(slave)
+        os.close(master)
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--out',type=pathlib.Path,required=True,help="New output CSV path (never overwrite an existing file)")
+    p.add_argument('--port',default='');p.add_argument('--pros');p.add_argument('--timeout',type=int,default=100)
+    p.add_argument('--replay',type=pathlib.Path,help="Read recorded terminal protocol instead of connecting a device")
+    a=p.parse_args()
+    if not 1<=a.timeout<=600:raise CaptureError("Timeout must be 1–600 s.")
+    if a.out.exists():raise CaptureError("Output already exists. Choose a new filename.")
+    if a.replay:
+        f=Frame()
+        if a.replay.stat().st_size>4*1024*1024:raise CaptureError("Replay exceeds 4 MiB.")
+        with a.replay.open('rb') as stream:
+            while not f.done:
+                b=stream.read(4096)
+                if not b:break
+                f.feed(b)
+        data=f.csv()
+    else:data=capture(find_pros(a.pros),a.port,a.timeout)
+    # Link a fully flushed temporary file without replacing an existing file.
+    path=None
+    try:
+        with tempfile.NamedTemporaryFile(mode='w',dir=a.out.parent,delete=False,encoding='ascii') as out:
+            path=out.name;out.write(data);out.flush();os.fsync(out.fileno())
+        os.link(path,a.out)
+    finally:
+        if path:os.unlink(path)
+    print("Captured {} samples.".format(data.count('\n')-1))
+if __name__=='__main__':
+    def interrupt(_s,_f): raise KeyboardInterrupt()
+    signal.signal(signal.SIGTERM,interrupt)
+    try:main()
+    except KeyboardInterrupt:print("Capture canceled.",file=sys.stderr);sys.exit(130)
+    except (OSError,CaptureError,ValueError) as exc:print(str(exc)[:720],file=sys.stderr);sys.exit(1)
