@@ -218,7 +218,7 @@ impl Server {
             return;
         }
         let _ = s.set_read_timeout(Some(Duration::from_millis(1500)));
-        let _ = s.set_write_timeout(Some(Duration::from_secs(3)));
+        let _ = s.set_write_timeout(Some(Duration::from_secs(10)));
         match self.read_request(&mut s) {
             Ok(r) => self.dispatch(&mut s, r),
             Err((n, msg)) => {
