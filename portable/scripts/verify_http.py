@@ -8,6 +8,7 @@ from urllib.parse import urlsplit, urljoin
 import http.client
 import json
 import math
+import os
 import queue
 import re
 import subprocess
@@ -122,13 +123,25 @@ def main(exe:Path):
             status,b,_=c.request("GET",u.path,authenticate=False);assert status==200 and len(b)>100,(path,status)
         # Strict origin/host/token checks: even loopback callers without the random token cannot tune.
         req=request_data()
-        for kw in [
+        denied = [
           {"authenticate":False},
           {"headers":{"Origin":"https://offsite.invalid"}},
           {"headers":{"Host":"offsite.invalid"}},
           {"headers":{"X-PlusTune-Token":"wrong-token"}},
-        ]:
-            status,_,_=c.request("POST","/api/tune",req,**kw);assert 400<=status<500,(kw,status)
+        ]
+        for kw in denied:
+            # With no unread payload, the response must be an explicit 403.
+            status,_,_=c.request("POST","/api/tune",None,**kw)
+            assert status==403,(kw,status)
+            # With data, authentication is checked before reading the body.
+            # Closing with unread data may reset the peer on Windows; this is
+            # secure refusal too. A valid request must never accept this error.
+            try:
+                status,_,_=c.request("POST","/api/tune",req,**kw)
+            except ConnectionResetError as exc:
+                if os.name!='nt' or getattr(exc,'winerror',None)!=10054: raise
+            else:
+                assert status==403,(kw,status)
         for mode in ["static","motionSetpoint","errorMagnitude"]:
             req=request_data(mode);r=c.json("POST","/api/tune",req);trial_checks(req,r)
             assert r["knots"]==c.json("POST","/api/tune",req)["knots"],mode
