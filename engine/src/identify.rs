@@ -322,9 +322,40 @@ mod tests {
         for s in ["", "time,position,output\n0,nan,0", "bad,header\n1,2"] {
             assert!(identify(s).is_err())
         }
-        let s = include_str!("../../bridge/synthetic-step.csv")
-            .replace(",24\n", ",48\n")
-            .replace(",-24\n", ",-48\n");
-        assert!(identify(&s).is_err());
+        let fixture = include_str!("../../bridge/synthetic-step.csv");
+        // Work on CSV records rather than literal LF delimiters: Git may check
+        // this fixture out as CRLF on Windows.
+        let mut changed = 0;
+        let corrupted: Vec<_> = fixture
+            .lines()
+            .map(|line| {
+                if let Some(prefix) = line.strip_suffix(",24") {
+                    changed += 1;
+                    format!("{prefix},48")
+                } else if let Some(prefix) = line.strip_suffix(",-24") {
+                    changed += 1;
+                    format!("{prefix},-48")
+                } else {
+                    line.to_owned()
+                }
+            })
+            .collect();
+        assert!(changed > 0, "fixture must contain the intended corruption");
+        for newline in ["\n", "\r\n"] {
+            let mut log = corrupted.join(newline);
+            log.push_str(newline);
+            assert!(identify(&log).is_err());
+        }
+    }
+    #[test]
+    fn accepts_crlf_fixture() {
+        let fixture = include_str!("../../bridge/synthetic-step.csv");
+        let log = fixture.lines().collect::<Vec<_>>().join("\r\n") + "\r\n";
+        let fitted = identify(&log).unwrap();
+        let expected = identify(fixture).unwrap();
+        assert_eq!(fitted.sample_count, expected.sample_count);
+        assert_eq!(fitted.max_velocity, expected.max_velocity);
+        assert_eq!(fitted.time_constant, expected.time_constant);
+        assert_eq!(fitted.deadzone, expected.deadzone);
     }
 }
