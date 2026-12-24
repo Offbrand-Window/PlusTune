@@ -25,7 +25,7 @@
       <header class="page-header">
         <p class="eyebrow">Reference</p>
         <h1>Compatibility</h1>
-        <p class="lede">Check whether your Mac, robot project, and motion type are a good fit before recording data and exporting tuned gains.</p>
+        <p class="lede">Check whether your computer, robot project, and motion type are a good fit before recording data and exporting tuned gains.</p>
       </header>
 
       <section aria-labelledby="platforms">
@@ -35,9 +35,10 @@
           <tbody>
             <tr><th scope="row">Apple silicon Mac</th><td><strong>Provided.</strong> Native arm64 SwiftUI app targeting macOS 13 (Ventura) or newer. Built and exercised on an Apple silicon Mac; older macOS releases have not each been tested.</td></tr>
             <tr><th scope="row">Intel Mac</th><td>No prebuilt Intel package or verified Intel build. The source is available for local development.</td></tr>
-            <tr><th scope="row">Windows / Linux</th><td>No GUI package. The Rust search and C++ simulation sources may be portable, but building and running them there has not been verified. SwiftUI and the supplied app packaging are Mac-specific.</td></tr>
-            <tr><th scope="row">Offline use</th><td>Model fitting, simulation, tuning and export run locally. The native engine is included in the macOS package; no Rust toolchain or internet connection is needed to use these features.</td></tr>
-            <tr><th scope="row">From source</th><td>Requires a compatible Swift toolchain with SwiftUI and Charts, a C++17 toolchain, Rust/Cargo, and Python 3 for capture and verification. See <a href="install.html">installation</a>.</td></tr>
+            <tr><th scope="row">Windows x64</th><td><strong>Portable launcher.</strong> Extract the x64 ZIP and launch <code>PlusTune.exe</code>. Native Rust/C++ engine with a bundled UI displayed in a desktop browser. A Windows ARM package is not provided.</td></tr>
+            <tr><th scope="row">Linux x64</th><td><strong>Portable launcher.</strong> Extract the x64 tar.gz and launch <code>PlusTune</code>. The browser and compatible GNU/Linux runtime are required. ARM and all distro versions are not individually verified.</td></tr>
+            <tr><th scope="row">Offline use</th><td>Model fitting, simulation, tuning and export run locally. The native engine is included in each package; no Rust toolchain or internet connection is needed to use these features. On Windows and Linux, the bundled UI runs through a session on the local loopback address rather than a public web service.</td></tr>
+            <tr><th scope="row">From source</th><td>Requires Rust/Cargo and a C++17 toolchain. The Mac app additionally uses SwiftUI and Charts; Windows and Linux use a compatible web browser. Python 3 is needed for optional capture and some verification scripts. See <a href="install.html">installation</a>.</td></tr>
           </tbody>
         </table>
         <div class="callout">
@@ -54,10 +55,10 @@
             <tr><th scope="row">VEX V5 &amp; PROS 4.x</th><td>Designed for PROS-based V5 competition robots. The logger was cross-compiled against PROS 4.2.1 and 4.2.2. No physical robot was connected during validation.</td></tr>
             <tr><th scope="row">PlusLib 0.2.0+</th><td>Required for schedule-aware C++ exports, including <code>GainSchedule</code>, <code>MotionSetpoint</code>, <code>ErrorMagnitude</code> and optional schedules in <code>ControllerSettings</code>. Fixed exports configure the ordinary PID gains directly. Other libraries may use the same general PID mathematics, but this application's C++ snippets target PlusLib.</td></tr>
             <tr><th scope="row">Capture companion</th><td>PROS C++ logger and Python 3 host helper. Logging alone does not require PlusLib. The controller or Brain must emit the specified telemetry frame; existing programs do not automatically expose their PID loops.</td></tr>
-            <tr><th scope="row">PROS CLI 3.5.6</th><td>Capture helper follows its <code>terminal --no-banner --backend solo v5</code> interface, verified through mocked terminal captures. Other CLI versions and device firmware combinations are unverified.</td></tr>
+            <tr><th scope="row">PROS CLI 3.5.6</th><td>Capture helper targets the official PROS terminal's interface and requires Python 3 and a compatible PROS CLI installed on the host. Terminal protocol handling was verified with mocked captures. Physical device connections and individual CLI/firmware combinations remain unverified. Linux also needs serial-device permission; Windows needs the PROS-compatible USB device or driver to be visible.</td></tr>
             <tr><th scope="row">VEX Controller over USB</th><td>Intended route: data-capable USB cable to a powered, paired V5 Controller, then V5 radio to the Brain. Connection is used to receive logs, not send motor commands.</td></tr>
-            <tr><th scope="row">Brain direct USB</th><td>Alternative route using the Brain's user port and a data-capable cable. For supervised practice, keep the tether clear and the paired Controller available for the local deadman.</td></tr>
-            <tr><th scope="row">Other robot stacks</th><td>VEXcode/VEX IQ, other hardware and live closed-loop control from the Mac are not supported by the supplied companion. A compatible CSV can be imported without a hardware link.</td></tr>
+            <tr><th scope="row">Brain direct USB</th><td>Alternative route using the Brain's user port and a data-capable cable. Direct ports use COM names on Windows, <code>/dev/ttyACM*</code> on Linux and <code>/dev/cu.*</code> on Mac; leave the port automatic for Controller USB. For supervised practice, keep the tether clear and the paired Controller available for the local deadman.</td></tr>
+            <tr><th scope="row">Other robot stacks</th><td>VEXcode/VEX IQ, other hardware and live closed-loop control from the computer are not supported by the supplied companion. A compatible CSV can be imported without a hardware link.</td></tr>
           </tbody>
         </table>
         <p>For capture setup and the required CSV fields, see <a href="telemetry.html">telemetry</a>. For the export API and controller units, see <a href="https://offbrand-window.github.io/PlusLib/gain-scheduling.html">PlusLib gain scheduling</a>.</p>
@@ -95,7 +96,7 @@
           <li>Keep the original gains as a fallback and test new gains in a supervised practice area. Repeat the actual distances and intermediate targets in both directions at representative loads and output caps.</li>
         </ul>
         <h3>What was verified?</h3>
-        <p>Software validation exercised fixed and scheduled controllers, gain interpolation, repeatable optimization, synthetic telemetry recovery, native Mac workflows and mocked PROS capture. Simulator commands were compared against actual PlusLib PID code for 16,200 sampled updates; the largest absolute difference was below 0.000077 raw command units. This verifies numerical agreement in those tests, not measured robot precision. No actual V5 motor motion or physical USB/radio capture was verified.</p>
+        <p>Software validation exercised fixed and scheduled controllers, gain interpolation, repeatable optimization, synthetic telemetry recovery, native Mac workflows and mocked PROS capture. The Windows/Linux editions use the same native engine, with a separate launcher and browser-based interface. Release build verification is not validation of physical hardware or every OS/browser combination. Simulator commands were compared against actual PlusLib PID code for 16,200 sampled updates; the largest absolute difference was below 0.000077 raw command units. This verifies numerical agreement in those tests, not measured robot precision. No actual V5 motor motion or physical USB/radio capture was verified.</p>
         <p>Learn how to interpret candidate responses in <a href="tuning.html">tuning</a>.</p>
       </section>
     </main>

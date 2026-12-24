@@ -67,7 +67,7 @@ figure { margin: 26px 0; }
 .workbench a { display: block; text-decoration: none; }
 .workbench img { display: block; width: 100%; height: auto; }
 .workbench figcaption { border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 12px; padding: 9px 13px; font-size: .8rem; color: var(--muted); }
-.workbench figcaption > span:last-child { color: var(--accent); white-space: nowrap; }
+.workbench figcaption > a { color: var(--accent); white-space: nowrap; text-decoration: underline; }
 figure img,article img { max-width: 100%; height: auto; }
 figcaption { font-size: .85rem; color: var(--quiet); margin: 0; }
 section { scroll-margin-top: 24px; }
@@ -144,7 +144,7 @@ hr { border: 0; height: 1px; background: var(--line); margin: 34px 0; }
   .actions .button { justify-content: center; flex: 1 1 100%; }
   .comparison-list > div { grid-template-columns: minmax(0,1fr); gap: 4px; }
   .workbench figcaption { font-size: .72rem; }
-  .workbench figcaption > span:last-child { display: none; }
+  .workbench figcaption > a { display: none; }
   .guide-list > li { grid-template-columns: 25px minmax(0,1fr); gap: 9px; }
 }
 @media (prefers-color-scheme: dark) {

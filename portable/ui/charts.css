@@ -1,0 +1,59 @@
+/* The workbench's trace palette is distinct from control-state colors. */
+.pt-chart {
+  --trace-surface: #f5f7f4;
+  --trace-ink: #4f605b;
+  --trace-grid: #d7ded8;
+  --trace-position: #086b5b;
+  --trace-target: #536461;
+  --trace-compare: #7657a0;
+  --trace-output: #a75113;
+  min-width: 0;
+  width: 100%;
+  color: inherit;
+}
+.pt-chart-header {display:flex;justify-content:space-between;align-items:baseline;gap:8px 16px;flex-wrap:wrap;margin-bottom:9px}
+.pt-chart-title {font-size:15px!important;line-height:1.4;font-weight:650;margin:0!important;color:inherit}
+.pt-chart-legend {display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;color:var(--trace-ink);font-size:12px;line-height:1.45}
+.pt-chart-legend-item {display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.pt-chart-swatch {width:15px;border-top:2px solid var(--stroke-color);display:inline-block;opacity:1}
+.pt-chart-swatch.is-dashed {border-top-style:dashed}
+.pt-chart-swatch.is-dotted {border-top-style:dotted}
+.pt-chart .is-position {--stroke-color:var(--trace-position)}
+.pt-chart .is-target {--stroke-color:var(--trace-target)}
+.pt-chart .is-compare {--stroke-color:var(--trace-compare)}
+.pt-chart .is-output {--stroke-color:var(--trace-output)}
+.pt-chart-toggle {display:inline-flex;align-items:center;gap:3px;cursor:pointer;margin:0;font:inherit;color:inherit}
+.pt-chart-toggle input {width:14px;height:14px;min-height:0;margin:0;padding:0;accent-color:var(--trace-position)}
+.pt-chart-inspector {background:var(--trace-surface);border-radius:8px;padding:5px 0 0;min-width:0;outline-offset:3px}
+.pt-chart-inspector:focus-visible,.pt-chart-toggle:focus-within {outline:2px solid var(--trace-position)}
+.pt-chart-svg {display:block;max-width:100%;width:100%;user-select:none;cursor:crosshair;overflow:hidden}
+.pt-chart-grid {stroke:var(--trace-grid);stroke-width:1;vector-effect:non-scaling-stroke;shape-rendering:crispEdges}
+.pt-chart-axis-label,.pt-chart-axis-title,.pt-chart-settle-label {font-family:inherit;font-size:10.5px;fill:var(--trace-ink);font-variant-numeric:tabular-nums}
+.pt-chart-axis-title {font-weight:650}
+.pt-chart-settle-label {fill:var(--trace-position)}
+.pt-chart-settle-line {stroke:var(--trace-position);stroke-width:1;stroke-dasharray:2 4;opacity:.65}
+.pt-chart-position,.pt-chart-target,.pt-chart-compare,.pt-chart-output {fill:none;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.pt-chart-position {stroke:var(--trace-position);stroke-width:2.5}
+.pt-chart-target {stroke:var(--trace-target);stroke-width:1.3;stroke-dasharray:5 4}
+.pt-chart-compare {stroke:var(--trace-compare);stroke-width:1.9;stroke-dasharray:1 3.5}
+.pt-chart-output {stroke:var(--trace-output);stroke-width:1.8}
+.pt-chart-cursor {stroke:var(--trace-target);stroke-width:1;opacity:.8}
+.pt-chart-dot {stroke:var(--trace-surface);stroke-width:1.7;fill:var(--stroke-color)}
+.pt-chart-footer {display:flex;justify-content:space-between;align-items:baseline;gap:6px 16px;flex-wrap:wrap;color:var(--trace-ink);font-size:12px;margin-top:8px;min-height:18px;line-height:1.45}
+.pt-chart-readout {font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pt-chart-time {white-space:nowrap;margin-left:auto}
+.pt-chart-empty {min-height:204px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:8px;padding:24px;box-sizing:border-box;border-radius:8px;background:var(--trace-surface)}
+.pt-chart-empty svg {color:var(--trace-position);margin-bottom:5px}
+.pt-chart-empty strong {font-weight:600}
+.pt-chart-empty span {font-size:13px;color:var(--trace-ink)}
+@media(prefers-color-scheme:dark) {
+  .pt-chart {
+    --trace-surface:#202729;
+    --trace-ink:#c1ccca;
+    --trace-grid:#3b4747;
+    --trace-position:#69d6bf;
+    --trace-target:#acbeba;
+    --trace-compare:#cbb3eb;
+    --trace-output:#f6b76e;
+  }
+}

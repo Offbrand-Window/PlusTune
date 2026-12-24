@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Download and install the PlusTune macOS workbench, explore the included example model, or build from source.">
+  <meta name="description" content="Download and install PlusTune for macOS, Windows or Linux, explore the included example model, or build from source.">
   <meta name="theme-color" content="#17675c">
   <title>Install PlusTune · Documentation</title>
   <link rel="stylesheet" href="styles.css">
@@ -26,8 +26,23 @@
     <main class="main" id="main">
       <header class="page-header">
         <h1>Install PlusTune</h1>
-        <p class="lede">Set up the native macOS PID workbench and run your first tune. The optimizer runs locally, and the included example works without a connected robot.</p>
+        <p class="lede">Set up PlusTune on your computer and run your first tune. The optimizer runs locally, and the included example works without a connected robot.</p>
       </header>
+
+      <section aria-labelledby="choose">
+        <h2 id="choose">Choose your package</h2>
+        <p>PlusTune uses a native SwiftUI interface on Apple silicon Macs. On Windows and Linux, a native Rust executable opens an equivalent workbench in your default web browser. The UI and tuning engine are included locally; no hosted website, account, or internet connection is required to tune.</p>
+        <p><a class="button" href="https://github.com/Offbrand-Window/PlusTune/releases/latest">Download the latest release</a></p>
+        <table>
+          <thead><tr><th scope="col">Computer</th><th scope="col">Release archive</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Apple silicon Mac, macOS 13+</th><td><code>PlusTune-macOS-arm64.zip</code></td></tr>
+            <tr><th scope="row">Windows x64</th><td><code>PlusTune-Windows-x64.zip</code></td></tr>
+            <tr><th scope="row">Linux x64</th><td><code>PlusTune-Linux-x64.tar.gz</code></td></tr>
+          </tbody>
+        </table>
+        <p>Choose the exact platform archive in release v0.1.1 or newer. Intel Mac, Windows ARM and Linux ARM packages are not provided.</p>
+      </section>
 
       <section aria-labelledby="download">
         <h2 id="download">Download for Mac</h2>
@@ -48,18 +63,50 @@
         <pre><code>shasum -a 256 ~/Downloads/PlusTune-macOS-arm64.zip</code></pre>
       </section>
 
+      <section aria-labelledby="windows">
+        <h2 id="windows">Windows x64</h2>
+        <ol class="steps">
+          <li>Download <code>PlusTune-Windows-x64.zip</code> from the release. In File Explorer, right-click the ZIP and select <strong>Extract All</strong>.</li>
+          <li>Open the extracted <code>PlusTune-Windows-x64</code> folder and launch <code>PlusTune.exe</code>. No installer is required.</li>
+          <li>The app starts on a local address and opens your default browser. Keep the launcher running while tuning. Use Quit in the workbench to end the local session.</li>
+        </ol>
+        <p>Alternatively, open PowerShell in the extracted folder and run:</p>
+        <pre><code>.\PlusTune.exe</code></pre>
+        <p>If the browser does not open, use <code>.\PlusTune.exe --serve</code> to print the local session URL and open it yourself. Do not share a session URL: it belongs to your local workbench.</p>
+        <p>From PowerShell in the directory containing the original downloaded ZIP, compare this checksum with the Windows archive entry in the release's <code>SHA256SUMS.txt</code>:</p>
+        <pre><code>Get-FileHash .\PlusTune-Windows-x64.zip -Algorithm SHA256</code></pre>
+        <aside class="callout warning">The Windows executable is not Authenticode-signed. If your computer's security policy blocks the download, build the source yourself or ask your administrator. Do not disable security protections.</aside>
+      </section>
+
+      <section aria-labelledby="linux">
+        <h2 id="linux">Linux x64</h2>
+        <ol class="steps">
+          <li>Download and extract <code>PlusTune-Linux-x64.tar.gz</code>.</li>
+          <li>Open a terminal in the extracted folder and start the executable. A graphical browser is needed to display the workbench.</li>
+          <li>If the file lacks execute permission after extraction, set it just on the PlusTune binary.</li>
+        </ol>
+        <pre><code>tar -xzf PlusTune-Linux-x64.tar.gz
+cd PlusTune-Linux-x64
+chmod +x PlusTune
+./PlusTune</code></pre>
+        <p>Use <code>./PlusTune --serve</code> if you need to open the printed local session URL yourself. Use Quit in the workbench or Ctrl+C in its launcher terminal to end the session. Avoid running it as root or exposing it on your network.</p>
+        <p>From the directory containing the downloaded archive:</p>
+        <pre><code>sha256sum PlusTune-Linux-x64.tar.gz</code></pre>
+        <p>Compare the result with <code>SHA256SUMS.txt</code> from the same release.</p>
+      </section>
+
       <section aria-labelledby="first-run">
         <h2 id="first-run">Your first tune</h2>
         <ol class="steps">
           <li>Open PlusTune. The workbench can run the default example simulation immediately. No VEX device is required.</li>
           <li>In the left panel, select <strong>Fixed PID</strong> under <strong>Controller</strong>. Select <strong>Drive</strong> for the axis, and enter movement targets in inches, such as <code>12, 24, 48</code>.</li>
-          <li>Enter your starting P, I, and D gains. Expand <strong>Plant &amp; search settings</strong> to adjust the illustrative speed, time constant, deadzone, trial duration, and search budget.</li>
-          <li>Click <strong>Run autotune</strong>. The <strong>Response</strong> tab shows the predicted position, target and motor command. Choose a trial and compare the tuned trace with the baseline.</li>
-          <li>Open <strong>Gains</strong> or click <strong>View gains</strong> to inspect the result. Use <strong>Copy C++</strong> or the <strong>Export</strong> menu for PlusLib code and session data.</li>
+          <li>Enter your starting P, I, and D gains. Use the plant and search settings to adjust the illustrative speed, time constant, deadzone, trial duration, and search budget.</li>
+          <li>Click <strong>Run autotune</strong>. The response view shows the predicted position, target and motor command. Choose a trial and compare the tuned trace with the baseline.</li>
+          <li>Open the gains and export controls to inspect or copy the generated PlusLib code and session data. The exact controls differ slightly between the Mac and local browser interfaces.</li>
         </ol>
         <p>Next, try <strong>Motion setpoint</strong> and <strong>Error magnitude</strong> under Controller. Learn when each is useful in the <a href="tuning.html">tuning guide</a>.</p>
         <aside class="callout">
-          <strong>Example data is simulated.</strong> To try fitting a plant without hardware, open <strong>Telemetry</strong> and choose <strong>Try sample log</strong>. This loads a labeled synthetic step test. Predictions from imported real data are still model predictions, not measured results from the newly tuned gains.
+          <strong>Example data is simulated.</strong> To try fitting a plant without hardware, use the included sample log in the telemetry controls. This loads a labeled synthetic step test. Predictions from imported real data are still model predictions, not measured results from the newly tuned gains.
         </aside>
       </section>
 
@@ -68,17 +115,17 @@
         <table>
           <thead><tr><th scope="col">Workflow</th><th scope="col">Requirements</th></tr></thead>
           <tbody>
-            <tr><th scope="row">Manual model and local autotune</th><td>PlusTune app only; no robot, network, account, Python, or PROS needed.</td></tr>
+            <tr><th scope="row">Manual model and local autotune</th><td>PlusTune and, on Windows/Linux, a browser; no robot, network, account, Python or PROS needed.</td></tr>
             <tr><th scope="row">Fit sample or existing CSV</th><td>PlusTune plus the included synthetic log or your recorded CSV. No live device connection required.</td></tr>
-            <tr><th scope="row">Capture real telemetry</th><td>Python 3, PROS CLI, a USB data cable, a V5 Brain and paired Controller, and a configured capture program running in a safe practice environment.</td></tr>
+            <tr><th scope="row">Capture real telemetry</th><td>Python 3, a supported PROS CLI, a USB data cable, a V5 Brain and paired Controller, and a configured practice program. On Linux, serial-device permission is required; on Windows, the PROS-compatible USB device/COM port must be visible.</td></tr>
           </tbody>
         </table>
-        <p>Real captures are supervised at the robot. PlusTune listens for telemetry; it does not start a movement, upload a program, or apply gains. See <a href="telemetry.html">Telemetry and robot setup</a> before connecting hardware.</p>
+        <p>Real captures are supervised at the robot. PlusTune listens for telemetry; it does not start a movement, upload a program, or apply gains. Leave the port blank for a paired Controller, or use the host-specific direct Brain port. See <a href="telemetry.html">Telemetry and robot setup</a> before connecting hardware.</p>
       </section>
 
       <section aria-labelledby="source">
         <h2 id="source">Build from source</h2>
-        <p>Use the <a href="https://github.com/Offbrand-Window/PlusTune/releases/latest/download/PlusTune-Source.zip">source archive</a> if you prefer to inspect and compile the application yourself. The project uses SwiftUI, a Rust optimizer, and a C++17 simulation engine.</p>
+        <p>Use the <a href="https://github.com/Offbrand-Window/PlusTune/releases/latest/download/PlusTune-Source.zip">source archive</a> if you prefer to inspect and compile the application yourself. The project uses a Rust optimizer and C++17 simulation engine on all platforms; its Mac interface is SwiftUI and its Windows/Linux launcher serves bundled static UI files to the browser on localhost.</p>
         <p>On your Mac, install a Swift toolchain that supports Swift 5.9 or newer and macOS 13, a C++17 compiler (Xcode's Command Line Tools or Xcode), Rust/Cargo, and Python 3. A working PROS CLI is optional and only needed for a wired capture. Cargo may need the internet on the first build to obtain its dependencies.</p>
         <p>Extract the source ZIP into Downloads, then run the following in Terminal (adjust the first path if you extracted elsewhere):</p>
         <pre><code>cd ~/Downloads/PlusTune-Source
@@ -86,6 +133,10 @@
 open ./dist/PlusTune.app</code></pre>
         <p>The build script places the signed app, architecture-specific app archive, clean source ZIP and checksums under <code>dist/</code>. The bundled engine runs offline once built. To run the source project's verification suite:</p>
         <pre><code>./scripts/verify.sh</code></pre>
+        <h3>Build the portable workbench on Windows or Linux</h3>
+        <p>Install Rust/Cargo and a C++17 compiler. On Windows use the MSVC Rust toolchain with Visual Studio Build Tools' C++ workload; on Linux install GCC or Clang and standard build tools. Internet access may be needed on the first build for Cargo dependencies. Run these commands from the extracted source root:</p>
+        <pre><code>cargo build --locked --release --manifest-path portable/Cargo.toml</code></pre>
+        <p>Run <code>portable/target/release/plustune.exe</code> on Windows or <code>portable/target/release/plustune</code> on Linux. Pass <code>--self-test</code> to exercise the embedded tuning engine without opening the UI. Python 3 and a supported PROS CLI are needed only for optional live telemetry.</p>
         <p>If you encounter a toolchain or device issue, check the <a href="compatibility.html">compatibility guide</a> and the <a href="https://github.com/Offbrand-Window/PlusTune">project repository</a>.</p>
       </section>
 

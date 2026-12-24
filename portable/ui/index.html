@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="PlusTune local PID workbench for fixed and gain-scheduled VEX V5 control.">
+<title>PlusTune · PID workbench</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="charts.css">
+<script defer src="charts.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#workbench">Skip to results</a>
+<div class="shell" id="shell">
+  <aside class="control-panel" aria-label="Tuning settings">
+    <header class="brand">
+      <svg class="mark" aria-hidden="true" viewBox="0 0 44 44"><rect width="44" height="44" rx="9" fill="currentColor"/><path d="M6 22h10l3-11 5 22 3-11h11" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div><h1>PlusTune</h1><p>PID workbench</p></div>
+    </header>
+    <div class="control-scroll">
+      <form id="settings" autocomplete="off" novalidate>
+        <fieldset id="inputs">
+          <div class="group">
+            <label for="mode">Controller</label>
+            <select id="mode"><option value="static">Fixed PID</option><option value="motionSetpoint" selected>Motion setpoint</option><option value="errorMagnitude">Error magnitude</option></select>
+            <p class="hint" id="mode-hint">Hold gains for each motion phase.</p>
+          </div>
+          <div class="group">
+            <span class="label" id="axis-label">Axis</span>
+            <div class="segments" role="radiogroup" aria-labelledby="axis-label">
+              <input type="radio" name="axis" id="drive" value="distance" checked><label for="drive">Drive</label>
+              <input type="radio" name="axis" id="turn" value="angle"><label for="turn">Turn</label>
+              <input type="radio" name="axis" id="mechanism" value="mechanism"><label for="mechanism">Mechanism</label>
+            </div>
+          </div>
+          <div class="group">
+            <label for="targets" id="target-label">Targets (in)</label>
+            <input id="targets" value="12, 24, 48" spellcheck="false" inputmode="decimal">
+            <p class="hint">1–12 signed moves, separated by commas.</p>
+          </div>
+          <div class="group divider">
+            <h2>Starting PID</h2>
+            <div class="gain-inputs">
+              <div><label for="kp">P</label><input id="kp" value="8" type="number" min="0" max="512" step="any"></div>
+              <div><label for="ki">I</label><input id="ki" value="0" type="number" min="0" max="8" step="any"></div>
+              <div><label for="kd">D</label><input id="kd" value="4" type="number" min="0" max="4096" step="any"></div>
+            </div>
+          </div>
+          <div class="group">
+            <label for="cap">Output limit</label>
+            <div class="field-inline"><input id="cap" value="80" type="number" min="1" max="127" step="1"><span>of 127</span></div>
+          </div>
+          <details class="group divider settings-detail">
+            <summary>Plant &amp; search settings</summary>
+            <div class="detail-fields">
+              <label for="velocity" id="velocity-label">Full speed (in/s)</label><input id="velocity" value="60" type="number" step="any">
+              <label for="tau">Time constant (s)</label><input id="tau" value="0.20" type="number" step="any">
+              <label for="deadzone">Deadzone (0–127)</label><input id="deadzone" value="5" type="number" step="any">
+              <label for="duration">Trial duration (s)</label><input id="duration" value="4" type="number" step="any">
+              <label for="budget">Search budget</label><select id="budget"><option>60</option><option selected>120</option><option>240</option><option>480</option></select>
+            </div>
+            <p class="hint" id="plant-source">Manual plant model.</p>
+          </details>
+        </fieldset>
+      </form>
+      <div role="alert" class="warning" id="problem" hidden></div>
+    </div>
+    <div class="run-panel">
+      <button class="primary" id="run" type="submit" form="settings"><span aria-hidden="true" class="run-symbol">▷</span> Run autotune</button>
+      <p>Local simulation · no motor commands</p>
+    </div>
+  </aside>
+  <main class="workbench" id="workbench">
+    <header class="toolbar">
+      <nav role="tablist" aria-label="Workbench sections">
+        <button role="tab" aria-selected="true" aria-controls="response" id="tab-response"><svg aria-hidden="true" class="tab-icon" viewBox="0 0 20 20"><path d="M2 10h5l2-6 3 12 2-6h4"/></svg>Response</button>
+        <button role="tab" aria-selected="false" aria-controls="telemetry" id="tab-telemetry" tabindex="-1"><svg aria-hidden="true" class="tab-icon" viewBox="0 0 20 20"><path d="M7 3v4m6-4v4M5 7h10v4a5 5 0 0 1-10 0zm5 9v2"/></svg>Telemetry</button>
+        <button role="tab" aria-selected="false" aria-controls="gains" id="tab-gains" tabindex="-1"><svg aria-hidden="true" class="tab-icon" viewBox="0 0 20 20"><path d="M2 5h16M2 10h16M2 15h16M6 3v4m8 1v4M8 13v4"/></svg>Gains</button>
+      </nav>
+      <div class="toolbar-actions">
+        <details class="export-menu" id="export-menu">
+          <summary id="export-label">Export <span aria-hidden="true">⌄</span></summary>
+          <div class="menu" role="group" aria-label="Export">
+            <button id="export-copy" disabled>Copy PlusLib C++</button>
+            <button id="export-cpp" disabled>Save C++ source</button>
+            <button id="export-csv" disabled>Save predictions (.csv)</button>
+            <button id="export-json" disabled>Save session (.json)</button>
+          </div>
+        </details>
+        <button class="quiet" id="shutdown" title="Stop local PlusTune service" aria-label="Stop local PlusTune service">Quit</button>
+      </div>
+    </header>
+    <div class="results">
+      <section role="tabpanel" id="response" aria-labelledby="tab-response" tabindex="0">
+        <div class="page-heading"><h2>Step response</h2><p>Compare the requested target with the model’s predicted movement.</p></div>
+        <div id="response-empty" class="empty"><strong>No tuning results yet</strong><p>Set movement targets, then run the tuner. Import measured telemetry first if you have it.</p></div>
+        <div id="response-data" hidden>
+          <div class="trial-toolbar">
+            <div class="field-inline"><label for="trial">Trial</label><select id="trial" aria-label="Movement trial"></select></div><span class="subtle" id="trial-mode"></span>
+          </div>
+          <div id="response-chart"></div>
+          <div class="metrics" aria-label="Trial results">
+            <div><span>Settle time</span><strong id="settle-value">—</strong></div>
+            <div><span>Overshoot</span><strong id="overshoot-value">—</strong></div>
+            <div><span>Final error</span><strong id="error-value">—</strong></div>
+            <div><span>Peak output</span><strong id="peak-value">—</strong></div>
+          </div>
+          <div class="summary">
+            <div><h3 id="evaluation-count"></h3><p id="improvement"></p></div>
+            <button class="secondary" id="view-gains">View gains</button>
+          </div>
+          <div class="notes">
+            <p class="stale warning" hidden>Settings changed. Run again to update this result.</p>
+            <p class="run-warning"></p>
+            <p class="provenance"></p>
+          </div>
+        </div>
+      </section>
+      <section role="tabpanel" id="telemetry" aria-labelledby="tab-telemetry" tabindex="0" hidden>
+        <div class="page-heading"><h2>Robot telemetry</h2><p>Fit the plant to a recorded step response before tuning.</p></div>
+        <div class="notice"><strong>Read-only capture.</strong> Start and stop motion on the physical controller, not from this app.</div>
+        <div class="section-block">
+          <h3>Capture through a V5 Controller</h3>
+          <p>Connect the paired V5 Controller by USB. Install the included PROS logger in a separate practice project. In driver control, hold A locally to test; release A or press B to stop movement.</p>
+          <p>Python 3 and the official PROS CLI are required. Keep the robot stationary before the test and leave a clear test area. Open the bundled <strong>bridge/README.md</strong> for the logger and setup instructions.</p>
+          <details class="connection-options"><summary>Connection options</summary>
+            <div class="connection-fields"><div><label for="port">Direct Brain user port (optional)</label><input id="port" placeholder="Leave blank for paired Controller" spellcheck="false"><p class="hint">Windows: COMx. Linux: /dev/ttyACM* or /dev/ttyUSB*.</p></div>
+              <div><label for="pros">Absolute path to PROS CLI (optional)</label><input id="pros" placeholder="Automatically detected" spellcheck="false"></div></div>
+          </details>
+          <div class="action-row"><button id="capture-start" class="secondary">Start USB capture</button><button id="capture-stop" class="secondary" hidden>Stop listening</button><button id="capture-fit" class="secondary" hidden>Fit capture</button><button id="capture-save" class="secondary" hidden>Save CSV</button></div>
+          <p id="capture-status" class="subtle" role="status">Connect a paired V5 Controller using a USB data cable.</p>
+          <p class="hint">Stop listening does not stop the robot. Release A on the controller. The app accepts complete logger transfers only.</p>
+        </div>
+        <div class="section-block">
+          <h3>Import a step log</h3>
+          <p>CSV columns: <code>time,position,output</code>. Use seconds, <span id="file-unit">inches</span> and signed raw motor commands (−127…127). The axis must match the recording.</p>
+          <div class="action-row">
+            <button id="import-click" class="secondary">Import CSV &amp; fit…</button><input id="import-file" type="file" accept=".csv,.txt,text/csv,text/plain" hidden>
+            <button id="fit-example" class="secondary">Try synthetic example</button>
+          </div>
+        </div>
+        <div class="section-block" id="fitted-model" hidden>
+          <h3>Fitted plant</h3>
+          <p class="subtle" id="fit-info"></p>
+          <div class="metrics" aria-label="Fitted plant parameters">
+            <div><span>Full speed</span><strong id="fit-velocity"></strong></div>
+            <div><span>Time constant</span><strong id="fit-tau"></strong></div>
+            <div><span>Deadzone</span><strong id="fit-deadzone"></strong></div>
+          </div>
+          <div id="calibration-chart"></div>
+          <p class="subtle" id="fit-warning"></p>
+          <p>Measured plant fit, not measured performance with new PID gains.</p>
+          <button id="fit-run" class="primary">Tune using this plant</button>
+        </div>
+      </section>
+      <section role="tabpanel" id="gains" aria-labelledby="tab-gains" tabindex="0" hidden>
+        <div class="page-heading"><h2>Controller gains</h2><p>Use the fitted coefficients with your PlusLib controller.</p></div>
+        <div id="gains-empty" class="empty"><strong>No gains yet</strong><p>Run a tune to generate controller gains.</p></div>
+        <div id="gains-data" hidden>
+          <div class="section-header"><h3 id="gains-mode"></h3><button class="secondary" id="copy-code">Copy C++</button></div>
+          <div class="table-scroll"><table aria-label="Tuned controller gains"><thead><tr><th scope="col" id="knot-label">Magnitude</th><th scope="col">kP</th><th scope="col">kI</th><th scope="col">kD</th></tr></thead><tbody id="gain-rows"></tbody></table></div>
+          <div class="section-block"><h3>PlusLib implementation</h3><pre><code id="code"></code></pre></div>
+          <div class="notes"><p class="stale warning" hidden>Settings changed. Run again to update this result.</p><p class="run-warning"></p><p class="provenance"></p></div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <footer class="status-bar"><span id="status" role="status" aria-live="polite">Ready.</span><span class="status-meta">10 ms loop · PlusLib 0.2 · Local/offline</span></footer>
+</div>
+</body>
+</html>

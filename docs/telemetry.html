@@ -30,14 +30,14 @@
       <section aria-labelledby="connection">
         <h2 id="connection">Connect the hardware</h2>
         <div class="callout">
-          <p><strong>Mac → USB data cable → V5 Controller → V5 radio → Brain</strong></p>
-          <p>The controller relays the Brain program's terminal output. It does not provide motor-response data by itself. A direct Brain USB user port also works as an alternative.</p>
+          <p><strong>Computer → USB data cable → V5 Controller → V5 radio → Brain</strong></p>
+          <p>The controller relays the Brain program's terminal output. It does not provide motor-response data by itself. Direct Brain USB is an alternative when the controller radio link is unsuitable.</p>
         </div>
-        <p>USB capture requires an installed PROS CLI, Python 3, a powered Brain, and a paired controller. PROS 4.x is supported by the included robot logger. See <a href="https://pros.cs.purdue.edu/v5/pros-4/debugging.html">PROS debugging</a> and its <a href="https://pros.cs.purdue.edu/v5/releases/cli3.2.0.html">wireless terminal support</a>.</p>
+        <p>USB capture requires an installed PROS CLI, Python 3, a powered Brain, and a paired controller on macOS, Windows or Linux. PROS 4.x is supported by the included robot logger. See <a href="https://pros.cs.purdue.edu/v5/pros-4/debugging.html">PROS debugging</a> and its <a href="https://pros.cs.purdue.edu/v5/releases/cli3.2.0.html">wireless terminal support</a>.</p>
       </section>
       <section aria-labelledby="prepare">
         <h2 id="prepare">1. Prepare a practice slot</h2>
-        <p>Open <strong>Robot telemetry → Show logger &amp; setup guide</strong> to reveal the companion files in Finder, or <a href="https://github.com/Offbrand-Window/PlusTune/tree/main/bridge">browse the source</a>.</p>
+        <p><a href="https://github.com/Offbrand-Window/PlusTune/tree/main/bridge">Open the companion source files</a> in the repository. The native Mac app also has <strong>Robot telemetry → Show logger &amp; setup guide</strong> in Finder.</p>
         <ol class="steps">
           <li>Copy <a href="https://github.com/Offbrand-Window/PlusTune/blob/main/bridge/include/plustune_logger.hpp"><code>plustune_logger.hpp</code></a> into the include folder of a separate PROS practice project. Adapt <a href="https://github.com/Offbrand-Window/PlusTune/blob/main/bridge/examples/opcontrol.cpp">the example driver-control program</a>. Leave your competition program intact.</li>
           <li>Configure your actual motor ports, direction, gearing, calibrated position sensor, and travel and safety limits. Check at low output that measured position increases in the direction of positive command. Use inches for lateral travel or continuous, unwrapped degrees for a turn.</li>
@@ -49,14 +49,21 @@
       <section aria-labelledby="capture">
         <h2 id="capture">2. Capture a response</h2>
         <ol class="steps">
-          <li>Connect the controller to the Mac with the USB cable and pair it with the Brain. Close other PROS or VEXcode terminals that might own the device. Run the practice program in driver control and start from rest.</li>
-          <li>Select the correct measurement axis in PlusTune. Under <strong>Robot telemetry</strong>, choose <strong>Start USB capture</strong>. Leave the port blank for controller USB. If PROS is not found, expand <strong>Connection options</strong> and enter its absolute executable path. For direct Brain USB only, enter its user port, such as the matching <code>/dev/cu.*</code>.</li>
+          <li>Connect the controller to your computer with the USB cable and pair it with the Brain. Close other PROS or VEXcode terminals that might own the device. Run the practice program in driver control and start from rest.</li>
+          <li>Select the correct measurement axis in PlusTune. Under <strong>Robot telemetry</strong>, choose <strong>Start USB capture</strong>. Leave the port blank for controller USB. If PROS is not found, expand <strong>Connection options</strong> and enter its absolute executable path. For direct Brain USB only, enter its user port: <code>COM5</code> (Windows), <code>/dev/ttyACM1</code> (Linux) or the matching <code>/dev/cu.*</code> (macOS), for example.</li>
           <li>Press and hold <strong>A on the physical controller</strong>. The configured logger performs a roughly 4.3-second test at signed raw commands 24 and 48, with rest phases. Releasing A or pressing B stops the active test. A controller disconnect, travel limit, bad sensor reading or invalid competition state also aborts it.</li>
           <li>Wait for the complete trace. The logger stops the axis before sending its 216 timestamped samples. Allow roughly nine additional seconds for transmission. A missing, duplicated or invalid frame is rejected; no samples are invented.</li>
           <li>Choose <strong>Save CSV…</strong> to keep the trace locally, then <strong>Fit capture</strong> to estimate the model.</li>
         </ol>
-        <div class="callout warning"><p><strong>Stop capture in the Mac app only stops listening.</strong> To stop robot motion, release A or press B on the controller. Never depend on the USB connection or the app as an emergency stop.</p></div>
+        <div class="callout warning"><p><strong>Stop capture in the app only stops listening.</strong> To stop robot motion, release A or press B on the controller. Never depend on the USB connection or the app as an emergency stop.</p></div>
         <p>If the link does not open, check the cable, pairing and available devices with <code>pros lsusb</code>. Ensure the logger is running, the radio has reconnected, and no other terminal is open. The app uses the documented PROS terminal rather than implementing an independent V5 communication protocol.</p>
+        <h3>Platform-specific setup</h3>
+        <ul>
+          <li><strong>Windows:</strong> install Python 3 and PROS for VS Code or on PATH. The normal extension installation includes <code>pros.exe</code>; supply its absolute executable path if PlusTune cannot find it. A direct Brain port uses a COM number, but leave the field blank for a controller.</li>
+          <li><strong>Linux:</strong> install Python 3 and PROS, and make sure your normal account has serial-device access (often through a dialout group or udev rules). Do not run PlusTune as root.</li>
+          <li><strong>macOS:</strong> install Python 3 and PROS via your usual developer tools. A direct Brain port usually begins with <code>/dev/cu.</code>.</li>
+        </ul>
+        <p>Full CLI discovery and transport details are in the <a href="https://github.com/Offbrand-Window/PlusTune/blob/main/bridge/README.md">companion guide</a>.</p>
       </section>
       <section aria-labelledby="csv">
         <h2 id="csv">Import a saved log instead</h2>

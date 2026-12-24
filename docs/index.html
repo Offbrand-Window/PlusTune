@@ -25,27 +25,27 @@
   <main class="main home" id="main">
     <header class="page-header hero">
       <h1>Better gains.<br>Measured starting points.</h1>
-      <p class="lede">PlusTune is a native macOS PID tuning workbench for VEX V5. Fit your robot’s recorded response, optimize fixed or gain-scheduled PID, and export the results as PlusLib C++.</p>
+      <p class="lede">PlusTune is a PID tuning workbench for VEX V5 on macOS, Windows and Linux. Fit your robot’s recorded response, optimize fixed or gain-scheduled PID, and export the results as PlusLib C++.</p>
       <div class="actions">
         <a class="button" href="https://github.com/Offbrand-Window/PlusTune/releases/latest">
           <svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.5v10m-4-4 4 4 4-4M3 13v3.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V13"/></svg>
-          Download for Mac
+          Download PlusTune
         </a>
         <a class="button secondary" href="install.html">Installation guide <span aria-hidden="true">→</span></a>
       </div>
-      <p class="requirements">Apple silicon · macOS 13 or later · PlusLib 0.2+</p>
+      <p class="requirements">macOS (Apple silicon) · Windows x64 · Linux x64 · PlusLib 0.2+</p>
     </header>
 
     <figure class="workbench">
       <a href="assets/PlusTune-Preview.png" aria-label="View the full-size PlusTune workbench screenshot">
         <img src="assets/PlusTune-Preview.png" width="1080" height="700" alt="Native PlusTune interface with three target distances, editable PID settings, and overlaid baseline and optimized step response predictions.">
       </a>
-      <figcaption><span>PlusTune workbench · illustrative plant model</span><span>View full size <span aria-hidden="true">↗</span></span></figcaption>
+      <figcaption><span>Native macOS workbench · illustrative plant model</span><a href="assets/PlusTune-Preview.png">Full-size image <span aria-hidden="true">↗</span></a></figcaption>
     </figure>
 
     <section class="overview" aria-labelledby="what-is">
       <h2 id="what-is">What PlusTune does</h2>
-      <p>Its Rust optimizer tests candidate gains through a C++ model of the robot’s position loop. The Swift interface shows baseline and tuned response traces, settling, overshoot, final error and motor output. Choose a controller and axis, then tune the movement sizes you actually use.</p>
+      <p>Its Rust optimizer tests candidate gains through a C++ model of the robot’s position loop. The macOS SwiftUI app and the local-browser workbench for Windows and Linux use the same engine to show baseline and tuned response traces, settling, overshoot, final error and motor output. Choose a controller and axis, then tune the movement sizes you actually use.</p>
       <div class="comparison-list">
         <div><h3>Fixed PID</h3><p>One P, I and D triplet, evaluated across all your targets.</p></div>
         <div><h3>Motion setpoint</h3><p>A scheduled gain triplet for each movement magnitude, held throughout the movement phase.</p></div>
@@ -57,7 +57,7 @@
     <section aria-labelledby="start" class="start">
       <h2 id="start">Get started</h2>
       <ol class="guide-list">
-        <li><div><h3><a href="install.html">Install the workbench <span aria-hidden="true">→</span></a></h3><p>Download PlusTune for your Mac and open it. Start with the included example model.</p></div></li>
+        <li><div><h3><a href="install.html">Install the workbench <span aria-hidden="true">→</span></a></h3><p>Download the package matching your operating system and architecture and launch it. Start with the included example model.</p></div></li>
         <li><div><h3><a href="telemetry.html">Fit your robot <span aria-hidden="true">→</span></a></h3><p>Import a recorded step log, or capture telemetry through a USB-connected V5 Controller and paired Brain.</p></div></li>
         <li><div><h3><a href="tuning.html">Tune and export <span aria-hidden="true">→</span></a></h3><p>Choose target movements and a PID mode. Inspect predicted responses and export the C++ gains for review and testing.</p></div></li>
       </ol>

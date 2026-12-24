@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PlusTune portable chart fixture</title>
+<link rel="stylesheet" href="../charts.css">
+<style>
+:root{color-scheme:light dark;font:14px -apple-system,"Segoe UI",system-ui,sans-serif;background:#fff;color:#18302b}
+body{max-width:760px;padding:16px;margin:auto}
+.fixture + .fixture{margin-top:24px}
+h1{font-size:20px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(prefers-color-scheme:dark){:root{background:#171b1b;color:#e2e8e5}}
+</style>
+<script src="../charts.js" defer></script>
+<script src="charts.test.js" defer></script>
+</head>
+<body>
+<h1>Trace renderer — synthetic test data</h1>
+<div class="fixture" id="plot"></div>
+<div class="fixture" id="cal"></div>
+<div class="fixture" id="empty"></div>
+<pre id="test-result">Running checks…</pre>
+</body>
+</html>

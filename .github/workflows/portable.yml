@@ -1,0 +1,90 @@
+name: Portable platform builds
+
+"on":
+  workflow_dispatch:
+  push:
+    branches: [main, portable-platforms]
+    paths:
+      - '.github/workflows/portable.yml'
+      - 'portable/**'
+      - 'engine/**'
+      - 'bridge/**'
+      - 'THIRD_PARTY_NOTICES.md'
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/portable.yml'
+      - 'portable/**'
+      - 'engine/**'
+      - 'bridge/**'
+      - 'THIRD_PARTY_NOTICES.md'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portable-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.os_label }} x64
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            os_label: Windows
+            platform: windows
+            host: x86_64-pc-windows-msvc
+            binary: portable/target/release/plustune.exe
+            artifact: PlusTune-Windows-x64
+          - os: ubuntu-22.04
+            os_label: Linux
+            platform: linux
+            host: x86_64-unknown-linux-gnu
+            binary: portable/target/release/plustune
+            artifact: PlusTune-Linux-x64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    env:
+      CARGO_TERM_COLOR: always
+      CARGO_INCREMENTAL: 0
+      PYTHONUNBUFFERED: 1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select native Rust toolchain
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustc --version
+          rustc -vV
+          cargo --version
+          rustc -vV | grep -Fx "host: ${{ matrix.host }}"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test original Rust/C++ engine
+        run: cargo test --locked --manifest-path engine/Cargo.toml
+      - name: Test native portable launcher
+        run: cargo test --locked --manifest-path portable/Cargo.toml
+      - name: Build native release executable
+        run: cargo build --locked --release --manifest-path portable/Cargo.toml
+      - name: Exercise the release engine and loopback API
+        run: |
+          "${{ matrix.binary }}" --self-test
+          python portable/scripts/verify_http.py "${{ matrix.binary }}"
+      - name: Test platform capture helper
+        run: python portable/scripts/verify_capture.py "${{ matrix.binary }}"
+      - name: Package and verify clean extraction
+        run: python portable/scripts/package.py --platform "${{ matrix.platform }}" --binary "${{ matrix.binary }}" --output portable/dist --verify
+      - name: Upload native artifact and checksums
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: portable/dist/
+          if-no-files-found: error
+          retention-days: 14
